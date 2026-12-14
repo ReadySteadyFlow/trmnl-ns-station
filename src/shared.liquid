@@ -30,7 +30,7 @@
         <text x="415" y="475" text-anchor="middle" dominant-baseline="middle" font-family="sans-serif" font-weight="bold" font-size="400">{{ service.track }}</text>
       </svg>
     {% endif %}
-    <div class="flex flex--col gap--xsmall">
+    <div class="flex flex--col gap--xsmall grow">
       {% assign logo = '' %}
       {% case service.operator %}
         {% when 'NS', 'NS Int' -%}
@@ -51,7 +51,7 @@
       {% if logo != '' %}
         <img src="{{ logo }}" class="{{ logo_size }} image image-dither">
       {% endif %}
-      <span class="label label--small text--center" style="{{ strike }}">{{ service.type }}</span>
+      <span class="label label--small text--center py--0" style="{{ strike }}">{{ service.type }}</span>
     </div>
   </div>
 </div>
