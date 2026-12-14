@@ -53,7 +53,8 @@ function transform(input) {
       place: d.direction || d.origin || '',
       subtitle: via ? `via ${via}` : '',
       track: d.actualTrack || d.plannedTrack || '',
-      line: product.lineNumber || '',
+      // Extra and international trains have no line number.
+      line: product.lineNumber || product.categoryCode || '',
       type: product.longCategoryName || product.shortCategoryName || t.unknown,
       operator: product.operatorCode || '',
     }
