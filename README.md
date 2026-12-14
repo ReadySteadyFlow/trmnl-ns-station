@@ -2,7 +2,7 @@
 
 A [TRMNL](https://trmnl.com/) plugin which allows you to see the coming Departures or Arrivals at a certain train station in the Netherlands.
 
-![NS Station Departures from Eindhoven Centraal](./screenshot.jpg)
+![NS Station Departures from Amersfoort Centraal](./screenshot.png)
 
 ## Development
 
