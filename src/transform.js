@@ -53,6 +53,7 @@ function transform(input) {
       place: d.direction || d.origin || '',
       subtitle: via ? `via ${via}` : '',
       track: d.actualTrack || d.plannedTrack || '',
+      line: product.lineNumber || '',
       type: product.longCategoryName || product.shortCategoryName || t.unknown,
       operator: product.operatorCode || '',
     }

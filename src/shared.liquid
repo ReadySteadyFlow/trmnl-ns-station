@@ -4,11 +4,15 @@
   {% assign strike = 'text-decoration: line-through' %}
 {% endif %}
 <div class="item flex p--1 flex--row flex--top bg--white {{ row_bg }}">
-  <div class="flex flex--col flex--end flex--right gap--none">
+  <div class="flex flex--col flex--end flex--right gap--none w--12">
     <span class="title title--small" style="{{ strike }}">{{ service.time }}</span>
     {% if service.delay_text != '' %}
       <span class="label label--small">{{ service.delay_text }}</span>
     {% endif %}
+  </div>
+
+  <div class="w--14 flex flex--center-x label {% if service.line != '' %}label--outline bg--gray-70 1bit:text-stroke{% endif %}" style="{{ strike }}">
+    <span data-pixel-perfect="true">{{ service.line }}</span>
   </div>
 
   <div class="stretch flex flex--col flex--left flex--start gap--none">
