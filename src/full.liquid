@@ -1,6 +1,8 @@
 <div class="layout layout--col layout--stretch-y">
   {% if services and services.size > 0 %}
-    <div class="grid grid--cols-2 stretch-y" style="row-gap: 0" data-overflow="true">
+    {% comment %}!important: the framework JS overwrites the grid's inline gap.{% endcomment %}
+    <style>.services { row-gap: 0 !important; }</style>
+    <div class="services grid grid--cols-2 stretch-y" data-overflow="true">
       {% for service in services %}
         {% assign row_bg = 'bg--white' %}
         {% assign band = forloop.index0 | divided_by: 2 | modulo: 2 %}
