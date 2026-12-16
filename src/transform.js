@@ -3,11 +3,15 @@ const strings = {
     unknown: 'Unknown',
     noData: 'No data. Check the API key and the station.',
     noDirectTrains: 'No direct trains found.',
+    directTo: 'Direct to',
+    directFrom: 'Direct from',
   },
   nl: {
     unknown: 'Onbekend',
     noData: 'Geen gegevens. Controleer de API-sleutel en het station.',
     noDirectTrains: 'Geen directe treinen gevonden.',
+    directTo: 'Direct naar',
+    directFrom: 'Direct van',
   },
 }
 
@@ -165,6 +169,21 @@ function directTrains(advices, isArrivals, t) {
     .map((s) => s.service)
 }
 
+// Footer text naming the filter stations, in polling URL order.
+function filterLabel(advices, isArrivals, t) {
+  const names = []
+  for (const advice of advices) {
+    const trip = advice.trips.find((tr) => Array.isArray(tr.legs) && tr.legs.length > 0)
+    if (!trip) continue
+    const legs = trip.legs
+    const end = isArrivals ? legs[0].origin : legs[legs.length - 1].destination
+    const name = shortStationName((end || {}).name)
+    if (name && !names.includes(name)) names.push(name)
+  }
+  if (names.length === 0) return ''
+  return `${isArrivals ? t.directFrom : t.directTo} ${names.join(', ')}`
+}
+
 function transform(input) {
   const payload = input.payload || {}
 
@@ -181,6 +200,7 @@ function transform(input) {
       services: services,
       mode: isArrivals ? 'arrivals' : 'departures',
       language: lang,
+      filter_label: filterLabel(advices, isArrivals, t),
       disruptions: 0,
       status: services.length > 0 ? '' : t.noDirectTrains,
     }
