@@ -76,9 +76,11 @@ function travelAdvices(input) {
     .filter((advice) => advice && Array.isArray(advice.trips))
 }
 
-// Direct trains from the board station to the filter stations. A train that serves
-// several filter stations becomes one row listing each station it reaches.
-function directDepartures(advices, t) {
+// Direct trains between the board station and the filter stations. On the departures
+// board the filter stations are destinations, on the arrivals board they are origins.
+// A train that serves several filter stations becomes one row listing each station it
+// reaches.
+function directTrains(advices, isArrivals, t) {
   const trains = new Map()
 
   for (const advice of advices) {
@@ -87,33 +89,40 @@ function directDepartures(advices, t) {
         continue
       }
       const leg = trip.legs[0]
-      const origin = leg.origin || {}
-      const destination = leg.destination || {}
       const stops = leg.stops || []
-      const product = leg.product || {}
+      const firstStop = stops.length > 0 ? stops[0] : {}
+      const lastStop = stops.length > 0 ? stops[stops.length - 1] : {}
 
-      const key = `${product.number || leg.name || ''}|${origin.plannedDateTime || ''}`
+      // The board station is where the leg starts (departures) or ends (arrivals);
+      // the filter station is the other end.
+      const board = (isArrivals ? leg.destination : leg.origin) || {}
+      const filter = (isArrivals ? leg.origin : leg.destination) || {}
+      const boardStop = isArrivals ? lastStop : firstStop
+      const filterStop = isArrivals ? firstStop : lastStop
+
+      const product = leg.product || {}
+      const key = `${product.number || leg.name || ''}|${board.plannedDateTime || ''}`
       if (!trains.has(key)) {
-        trains.set(key, { leg, cancelled: false, stations: [] })
+        trains.set(key, { leg, board, cancelled: false, stations: [] })
       }
       const train = trains.get(key)
 
-      // The whole train is cancelled when it does not run or does not leave the board station.
-      if (leg.cancelled || (stops.length > 0 && stops[0].cancelled)) {
+      // The whole train is cancelled when it does not run or does not call at the board
+      // station.
+      if (leg.cancelled || boardStop.cancelled) {
         train.cancelled = true
       }
 
       // A filter station counts as reached unless its own stop is cancelled or the trip
       // is cancelled. Cancellations elsewhere on the route do not matter.
-      const lastStop = stops.length > 0 ? stops[stops.length - 1] : {}
-      const reached = !(trip.status === 'CANCELLED' || lastStop.cancelled)
+      const reached = !(trip.status === 'CANCELLED' || filterStop.cancelled)
 
-      const arrival = destination.actualDateTime || destination.plannedDateTime
       train.stations.push({
-        name: shortStationName(destination.name),
-        planned: destination.plannedDateTime || '',
-        time: clockTime(arrival),
-        delay: delayMinutes(destination.plannedDateTime, destination.actualDateTime),
+        name: shortStationName(filter.name),
+        fullName: filter.name || '',
+        planned: filter.plannedDateTime || '',
+        time: clockTime(filter.actualDateTime || filter.plannedDateTime),
+        delay: delayMinutes(filter.plannedDateTime, filter.actualDateTime),
         reached,
       })
     }
@@ -121,29 +130,31 @@ function directDepartures(advices, t) {
 
   const services = []
   for (const train of trains.values()) {
-    const { leg } = train
-    const origin = leg.origin || {}
+    const { leg, board } = train
     const reached = train.stations.filter((s) => s.reached)
     const cancelled = train.cancelled || reached.length === 0
+    // Route order: filter stations sorted by their planned time.
     const listed = (cancelled ? train.stations : reached).sort(
       (a, b) => Date.parse(a.planned) - Date.parse(b.planned),
     )
-    const departureDelay = delayMinutes(origin.plannedDateTime, origin.actualDateTime)
 
     services.push({
-      planned: origin.plannedDateTime || '',
+      planned: board.plannedDateTime || '',
       service: {
-        time: clockTime(origin.actualDateTime || origin.plannedDateTime),
-        delay_text: cancelled ? '' : delayText(departureDelay),
+        time: clockTime(board.actualDateTime || board.plannedDateTime),
+        delay_text: cancelled
+          ? ''
+          : delayText(delayMinutes(board.plannedDateTime, board.actualDateTime)),
         cancelled: cancelled,
-        // The train's last station, like on the regular departures board.
-        place: leg.direction || '',
+        // Departures: the train's last station, like on the regular board. Arrivals: Trips
+        // does not say where the train started, so show the first filter station it serves.
+        place: isArrivals ? (listed[0] || {}).fullName || '' : leg.direction || '',
         subtitle: listed
           .map((s) =>
             [s.name, s.time, cancelled ? '' : delayText(s.delay)].filter(Boolean).join(' '),
           )
           .join(' · '),
-        track: origin.actualTrack || origin.plannedTrack || '',
+        track: board.actualTrack || board.plannedTrack || '',
         ...productFields(leg.product || {}, t),
       },
     })
@@ -157,17 +168,18 @@ function directDepartures(advices, t) {
 function transform(input) {
   const payload = input.payload || {}
 
-  const lang =
-    input.trmnl?.plugin_settings?.custom_fields_values?.language || 'en'
+  const settings = input.trmnl?.plugin_settings?.custom_fields_values || {}
+  const lang = settings.language || 'en'
   const t = strings[lang] || strings.en
 
   // Filtered board: one Trips response per filter station.
   const advices = travelAdvices(input)
   if (advices.length > 0) {
-    const services = directDepartures(advices, t)
+    const isArrivals = settings.mode === 'arrivals'
+    const services = directTrains(advices, isArrivals, t)
     return {
       services: services,
-      mode: 'departures',
+      mode: isArrivals ? 'arrivals' : 'departures',
       language: lang,
       disruptions: 0,
       status: services.length > 0 ? '' : t.noDirectTrains,
